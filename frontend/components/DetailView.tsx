@@ -9,7 +9,9 @@ import { formatCount, priceLabel } from "@/lib/format";
 import type { RestaurantDetail } from "@/lib/types";
 
 export default function DetailView() {
-  const { id } = useParams<{ id: string }>();
+  // Next.js keeps the URL segment encoded (Google ids contain ":", sent as %3A),
+  // and getRestaurant() encodes it again, so decode it once here.
+  const id = decodeURIComponent(useParams<{ id: string }>().id);
   const query = useSearchParams().get("q") ?? "";
   const [state, setState] = useState<{ id: string; data?: RestaurantDetail; error?: string }>({
     id: "",
