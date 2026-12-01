@@ -6,7 +6,18 @@ import { toSearchParams } from "@/lib/format";
 import type { DietaryOption } from "@/lib/types";
 
 export const CITIES = [
-  "Philadelphia"
+  "Denver",
+  "Aurora",
+  "Lakewood",
+  "Littleton",
+  "Westminster",
+  "Arvada",
+  "Centennial",
+  "Thornton",
+  "Broomfield",
+  "Greenwood Village",
+  "Englewood",
+  "Golden",
 ];
 export const CUISINES = [
   "Italian",
@@ -15,13 +26,14 @@ export const CUISINES = [
   "Chinese",
   "Thai",
   "Indian",
+  "Vietnamese",
   "Mediterranean",
-  "American (New)",
-  "Breakfast & Brunch",
+  "American",
+  "Breakfast",
   "Pizza",
   "Seafood",
+  "Barbecue",
 ];
-const PRICES = [1, 2, 3, 4];
 const DIETS: { value: DietaryOption; label: string }[] = [
   { value: "vegetarian", label: "Vegetarian" },
   { value: "vegan", label: "Vegan" },
@@ -48,9 +60,8 @@ function toggle<T>(list: T[], value: T): T[] {
 export default function SearchForm() {
   const router = useRouter();
   const [query, setQuery] = useState("");
-  const [city, setCity] = useState("Philadelphia");
+  const [city, setCity] = useState("Denver");
   const [cuisine, setCuisine] = useState("");
-  const [price, setPrice] = useState<number[]>([]);
   const [dietary, setDietary] = useState<DietaryOption[]>([]);
   const [error, setError] = useState("");
 
@@ -60,7 +71,7 @@ export default function SearchForm() {
       setError("Describe what you are looking for, e.g. “cozy brunch with good coffee”.");
       return;
     }
-    const params = toSearchParams({ query: query.trim(), city, cuisine, price, dietary });
+    const params = toSearchParams({ query: query.trim(), city, cuisine, dietary });
     router.push(`/results?${params}`);
   }
 
@@ -147,22 +158,6 @@ export default function SearchForm() {
       </form>
 
       <div className="mt-6 flex flex-wrap gap-6">
-        <fieldset>
-          <legend className="mb-2 text-sm font-semibold text-muted">Budget</legend>
-          <div className="flex gap-2">
-            {PRICES.map((p) => (
-              <button
-                key={p}
-                type="button"
-                aria-pressed={price.includes(p)}
-                onClick={() => setPrice(toggle(price, p))}
-                className={`${chip(price.includes(p))} min-w-13`}
-              >
-                {"$".repeat(p)}
-              </button>
-            ))}
-          </div>
-        </fieldset>
         <fieldset>
           <legend className="mb-2 text-sm font-semibold text-muted">Dietary needs</legend>
           <div className="flex flex-wrap gap-2">

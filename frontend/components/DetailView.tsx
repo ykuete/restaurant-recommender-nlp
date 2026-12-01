@@ -81,7 +81,7 @@ export default function DetailView() {
           </h1>
           <p className="mt-2.5 text-[17px] text-[#e3e5e8]">{meta}</p>
           <p className="mt-4 inline-block rounded-full bg-[#2a2d33] px-3 py-1.5 text-sm">
-            <span className="text-accent-light" aria-hidden="true">★</span> {r.stars.toFixed(1)} on Yelp ·{" "}
+            <span className="text-accent-light" aria-hidden="true">★</span> {r.stars.toFixed(1)} on Google ·{" "}
             {formatCount(r.review_count)} reviews
           </p>
         </div>

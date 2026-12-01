@@ -39,7 +39,7 @@ export default function RestaurantCard({
               <span className="text-accent" aria-hidden="true">
                 ★
               </span>{" "}
-              {result.stars.toFixed(1)} on Yelp · {formatCount(result.review_count)} reviews
+              {result.stars.toFixed(1)} on Google · {formatCount(result.review_count)} reviews
             </p>
           </div>
         </div>

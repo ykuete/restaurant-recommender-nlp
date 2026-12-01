@@ -64,15 +64,15 @@ export default function Home() {
         <div className="min-w-0 flex-[1_1_420px]">
           <h2 className="mb-3 font-display text-3xl font-bold tracking-tight">About the data</h2>
           <p className="text-lg text-muted">
-            Recommendations come from the Yelp Open Dataset, used for educational purposes.
+            Recommendations come from Google Maps reviews of restaurants across the Denver metro area, used for academic purposes.
             Reviews are cleaned (duplicates, very short and pre-2015 reviews removed), and only
             restaurants with at least 15 reviews are ranked.
           </p>
         </div>
-        <dl className="grid flex-[1_1_320px] grid-cols-2 gap-4">
+        <dl className="grid flex-[1_1_320px] grid-cols-2 items-start gap-4">
           <div className="flex flex-col rounded-2xl bg-white p-5">
             <dt className="text-sm text-muted">restaurant reviews ingested</dt>
-            <dd className="order-first font-display text-3xl font-bold">687k</dd>
+            <dd className="order-first font-display text-3xl font-bold">966k</dd>
           </div>
           <div className="flex flex-col rounded-2xl bg-white p-5">
             <dt className="text-sm text-muted">aspects scored per review</dt>

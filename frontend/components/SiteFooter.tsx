@@ -5,7 +5,7 @@ export default function SiteFooter() {
         <span>
           TasteLens · NLP Gen AI group project · Yannick Kuete, Luc Dinh, Tej Kandimalla
         </span>
-        <span>Data: Yelp Open Dataset (educational use)</span>
+        <span>Data: Google Maps reviews, Denver metro (academic use)</span>
       </div>
     </footer>
   );
