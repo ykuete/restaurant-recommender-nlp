@@ -85,8 +85,17 @@ class OnnxEncoder:
         )
         self.input_names = {i.name for i in self.session.get_inputs()}
 
-    def __call__(self, texts: Sequence[str]) -> np.ndarray:
-        batch = self.tokenizer.encode_batch(list(texts))
+    def __call__(self, texts: Sequence[str], batch_size: int = 32) -> np.ndarray:
+        """Encode in batches so a long list never pads thousands of texts at once."""
+        texts = list(texts)
+        if not texts:
+            return np.zeros((0, 0), dtype=np.float32)
+        parts = [self._encode(texts[i : i + batch_size]) for i in range(0, len(texts), batch_size)]
+        return np.vstack(parts)
+
+    def _encode(self, texts: list[str]) -> np.ndarray:
+        batch = self.tokenizer.encode_batch(texts)
+        ...                                   # same code as before, unchanged
         mask = np.array([e.attention_mask for e in batch], dtype=np.int64)
         feeds = {
             "input_ids": np.array([e.ids for e in batch], dtype=np.int64),

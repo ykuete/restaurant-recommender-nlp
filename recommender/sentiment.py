@@ -72,6 +72,8 @@ ASPECT_KEYWORDS: dict[str, list[str]] = {
 # fmt: on
 
 
+# Compile keyword alternatives once and cache them, since tagging runs for many
+# sentences and the aspect vocabulary stays constant during a process.
 @lru_cache(maxsize=1)
 def _patterns() -> dict[str, re.Pattern[str]]:
     compiled = {}
@@ -83,10 +85,12 @@ def _patterns() -> dict[str, re.Pattern[str]]:
 
 def tag_aspects(sentence: str) -> list[str]:
     """Aspects a sentence mentions, in ASPECT_KEYWORDS order (may be empty)."""
+    # Return every matching aspect; a sentence can mention multiple topics.
     return [aspect for aspect, pattern in _patterns().items() if pattern.search(sentence)]
 
 
-# Words given to the aspect-based sentiment model as the "aspect" input.
+# Human-readable aspect keys above are translated to the terms expected by the
+# classifier, which receives the sentence and aspect as a paired input.
 ASPECT_TERMS = {
     "food": "food",
     "service": "service",
@@ -99,11 +103,13 @@ ASPECT_TERMS = {
 
 
 class Scorer(Protocol):
+    # Keep callers independent of the concrete model implementation.
     def score_many(self, pairs: Sequence[tuple[str, str]]) -> list[float]: ...
 
 
 def _polarity(scores: list[dict]) -> float:
     """Turn label probabilities into one number: P(positive) - P(negative)."""
+    # A single signed score simplifies downstream aggregation and ranking.
     probs = {d["label"].lower(): d["score"] for d in scores}
     return float(probs.get("positive", 0.0) - probs.get("negative", 0.0))
 
@@ -120,11 +126,15 @@ class AspectSentimentScorer:
     def __init__(self, model_name: str = config.ABSA_MODEL, device: int = -1, batch_size: int = 32):
         from transformers import pipeline  # heavy import, only when scoring
 
+        # Load the aspect sentiment classifier on the requested device and retain
+        # the batch size used for subsequent inference calls.
         self.batch_size = batch_size
         self._pipe = pipeline("text-classification", model=model_name, device=device, top_k=None)
 
     def score_many(self, pairs: Sequence[tuple[str, str]]) -> list[float]:
         """Score (sentence, aspect key) pairs. Returns one value in [-1, 1] each."""
+        # Short-circuit empty input, format sentence/aspect pairs for the model,
+        # and convert its class probabilities to signed polarity scores.
         if not pairs:
             return []
         inputs = [{"text": s, "text_pair": ASPECT_TERMS.get(a, a)} for s, a in pairs]
@@ -138,14 +148,16 @@ def score_sentences(sentences: Iterable[str], scorer: Scorer) -> list[dict]:
     Returns one dict per (sentence, aspect): {"sentence", "aspect", "score"}.
     Sentences that mention no aspect are skipped.
     """
+    # Expand each sentence into one scoring request per aspect it mentions.
     pairs = [(s, a) for s in sentences for a in tag_aspects(s)]
     scores = scorer.score_many(pairs)
+    # Preserve the sentence/aspect association alongside each resulting score.
     return [
         {"sentence": s, "aspect": a, "score": sc} for (s, a), sc in zip(pairs, scores, strict=True)
     ]
 
 
-# A sentence counts as positive / negative for an aspect beyond this margin.
+# Scores inside this neutral band are counted as neither positive nor negative.
 POLARITY_MARGIN = 0.25
 
 
@@ -168,6 +180,8 @@ def build_profiles(
     """
     from recommender.preprocessing import latest_reviews, split_sentences
 
+    # Limit processing to each restaurant's most recent reviews, then extract
+    # one row for every sentence/aspect mention found in those reviews.
     recent = latest_reviews(reviews, per_restaurant)
     rows = []
     for review in recent.itertuples(index=False):
@@ -176,6 +190,8 @@ def build_profiles(
                 rows.append((review.business_id, review.stars, review.date, sentence, aspect))
     mentions = pd.DataFrame(rows, columns=["business_id", "stars", "date", "sentence", "aspect"])
     if mentions.empty:
+        # Return schema-correct empty tables so downstream consumers need no
+        # special handling when no review sentence matches the aspect vocabulary.
         empty_profiles = pd.DataFrame(
             columns=[
                 "business_id",
@@ -188,11 +204,15 @@ def build_profiles(
         )
         return empty_profiles, mentions.assign(score=pd.Series(dtype=float))
 
+    # Score all extracted mentions in one batch and classify polarity using the
+    # configured neutral margin.
     pairs = list(zip(mentions["sentence"], mentions["aspect"], strict=True))
     mentions["score"] = scorer.score_many(pairs)
     mentions["positive"] = mentions["score"] > POLARITY_MARGIN
     mentions["negative"] = mentions["score"] < -POLARITY_MARGIN
 
+    # Summarize mention volume and sentiment distribution for each restaurant
+    # and aspect; shares are means of the boolean polarity indicators.
     profiles = (
         mentions.groupby(["business_id", "aspect"])
         .agg(
@@ -204,7 +224,8 @@ def build_profiles(
         .reset_index()
     )
 
-    # Short, readable sentences make the best snippets.
+    # Keep concise, readable sentences, then select the strongest negative and
+    # positive examples per restaurant/aspect for display and generated summaries.
     readable = mentions[mentions["sentence"].str.len().between(30, 300)]
     ordered = readable.sort_values("score")
     by_aspect = ordered.groupby(["business_id", "aspect"], group_keys=False)
