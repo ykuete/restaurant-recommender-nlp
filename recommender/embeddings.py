@@ -95,7 +95,7 @@ class OnnxEncoder:
 
     def _encode(self, texts: list[str]) -> np.ndarray:
         batch = self.tokenizer.encode_batch(texts)
-        ...                                   # same code as before, unchanged
+        ...  # same code as before, unchanged
         mask = np.array([e.attention_mask for e in batch], dtype=np.int64)
         feeds = {
             "input_ids": np.array([e.ids for e in batch], dtype=np.int64),
